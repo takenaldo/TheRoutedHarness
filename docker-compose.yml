@@ -1,0 +1,25 @@
+services:
+  routed-harness:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        PI_VERSION: "0.84.1"
+        HARBOR_VERSION: "0.1.32"
+    image: routed-harness:week1
+    container_name: pi-routed-harness
+    working_dir: /workspace
+    stdin_open: true
+    tty: true
+    # Minimum 4 GB RAM required for SWE-rebench tasks (allocate >= 30 GB disk in Docker Desktop)
+    mem_limit: 8
+    env_file:
+      - .env
+    volumes:
+      # Mount ONLY the repo workspace (never mount ~/.ssh, ~/.aws, or host home)
+      - .:/workspace
+      # Required so Harbor inside this container can spawn isolated SWE-rebench containers
+      - /var/run/docker.sock:/var/run/docker.sock
+    # Allow piuser (UID 1000) to access the host Docker socket
+    group_add:
+      - "${DOCKER_GID:-999}"
