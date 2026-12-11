@@ -23,6 +23,9 @@ export interface PolicyConfig {
   latencyTargetMs: number;
   amortizationHorizonTurns: number;
   effortSwitchPreservesCache: boolean;
+  providerCooldown: {
+    durationSeconds: number;
+  };
   models: Record<string, ModelSpec>;
   pathFloors: PathFloorRule[];
   stepUp: {
@@ -73,6 +76,9 @@ export function defaultPolicy(): PolicyConfig {
     latencyTargetMs: 8000,
     amortizationHorizonTurns: 4,
     effortSwitchPreservesCache: false,
+    providerCooldown: {
+      durationSeconds: 60,
+    },
     models: {
       "groq/openai/gpt-oss-120b": {
         id: "groq/openai/gpt-oss-120b",
@@ -122,40 +128,45 @@ export function defaultPolicy(): PolicyConfig {
 export function loadPolicy(policyPath = "policy.yaml"): PolicyConfig {
   const base = defaultPolicy();
   const resolved = path.resolve(process.cwd(), policyPath);
-  if (!fs.existsSync(resolved)) {
-    return base;
+
+  if (fs.existsSync(resolved)) {
+    const raw = fs.readFileSync(resolved, "utf-8").trim();
+    if (raw.startsWith("{")) {
+      const parsed = JSON.parse(raw) as Partial<PolicyConfig>;
+      Object.assign(base, parsed, {
+        models: { ...base.models, ...(parsed.models ?? {}) },
+        providerCooldown: {
+          ...base.providerCooldown,
+          ...(parsed.providerCooldown ?? {}),
+        },
+      });
+    } else if (raw) {
+      for (const line of raw.split("\n")) {
+        const trimmed = line.trim();
+        if (!trimmed || trimmed.startsWith("#")) continue;
+        const match = trimmed.match(/^([a-zA-Z0-9_]+):\s*(.+)$/);
+        if (!match) continue;
+        const [, key, valRaw] = match;
+        const val = valRaw.replace(/^["']|["']$/g, "").trim();
+        if (key === "version") base.version = val;
+        if (key === "pinned_fallback_model") base.pinnedFallbackModel = val;
+        if (key === "config_a_baseline_model") base.configABaselineModel = val;
+        if (key === "config_b_baseline_model") base.configBBaselineModel = val;
+        if (key === "cost_ceiling_usd_per_task")
+          base.costCeilingUsdPerTask = Number(val);
+        if (key === "latency_target_ms") base.latencyTargetMs = Number(val);
+        if (key === "amortization_horizon_turns")
+          base.amortizationHorizonTurns = Number(val);
+        if (key === "effort_switch_preserves_cache")
+          base.effortSwitchPreservesCache = val === "true";
+        if (key === "provider_cooldown_seconds")
+          base.providerCooldown.durationSeconds = Number(val);
+      }
+    }
   }
 
-  const raw = fs.readFileSync(resolved, "utf-8").trim();
-  if (!raw) return base;
-
-  if (raw.startsWith("{")) {
-    const parsed = JSON.parse(raw) as Partial<PolicyConfig>;
-    return {
-      ...base,
-      ...parsed,
-      models: { ...base.models, ...(parsed.models ?? {}) },
-    };
-  }
-
-  for (const line of raw.split("\n")) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const match = trimmed.match(/^([a-zA-Z0-9_]+):\s*(.+)$/);
-    if (!match) continue;
-    const [, key, valRaw] = match;
-    const val = valRaw.replace(/^["']|["']$/g, "").trim();
-    if (key === "version") base.version = val;
-    if (key === "pinned_fallback_model") base.pinnedFallbackModel = val;
-    if (key === "config_a_baseline_model") base.configABaselineModel = val;
-    if (key === "config_b_baseline_model") base.configBBaselineModel = val;
-    if (key === "cost_ceiling_usd_per_task")
-      base.costCeilingUsdPerTask = Number(val);
-    if (key === "latency_target_ms") base.latencyTargetMs = Number(val);
-    if (key === "amortization_horizon_turns")
-      base.amortizationHorizonTurns = Number(val);
-    if (key === "effort_switch_preserves_cache")
-      base.effortSwitchPreservesCache = val === "true";
+  if (process.env.ROUTED_PINNED_MODEL?.trim()) {
+    base.pinnedFallbackModel = process.env.ROUTED_PINNED_MODEL.trim();
   }
 
   return base;
@@ -191,7 +202,6 @@ export function enforcePolicy(
   const frontierSpec = findModelByTier(policy, "frontier");
   const cooledDown = new Set(features.cooledDownProviders ?? []);
 
-  // 1. Validate suggested model against allowlist
   let chosenSpec =
     policy.models[suggestion.model] ?? findModelByTier(policy, suggestion.tier);
   let effort: ThinkingLevel = suggestion.effort;
@@ -199,7 +209,6 @@ export function enforcePolicy(
   let forcedByGuardrail = false;
   let reason = suggestion.reason;
 
-  // 2. Enforce latency target ceiling on reasoning effort
   if (
     policy.latencyTargetMs < 5000 &&
     EFFORT_RANK[effort] > EFFORT_RANK.medium
@@ -209,7 +218,6 @@ export function enforcePolicy(
     reason = `Capped effort to ${effort} to meet ${policy.latencyTargetMs}ms latency target`;
   }
 
-  // 3. Enforce per-task cost ceiling
   if (features.spentUsdSoFar >= policy.costCeilingUsdPerTask) {
     chosenSpec = cheapSpec;
     effort = "low";
@@ -230,7 +238,6 @@ export function enforcePolicy(
     };
   }
 
-  // 4. Enforce sensitive path floors
   for (const floor of policy.pathFloors) {
     const regex = new RegExp(floor.pattern);
     const matchedFile = features.touchedPaths.find((p) => regex.test(p));
@@ -255,7 +262,6 @@ export function enforcePolicy(
     }
   }
 
-  // 5. Enforce step-up floor on runtime failure/loop signals
   const shouldStepUp =
     features.consecutiveFailures >= policy.stepUp.afterConsecutiveFailures ||
     features.repeatedEditCount >= policy.stepUp.afterRepeatedEdits ||
@@ -272,7 +278,6 @@ export function enforcePolicy(
     features.cleanStreak >= policy.stepDown.afterCleanTurns &&
     chosenSpec.tier === "frontier"
   ) {
-    // 6. Explicit step-down rule guarded by 60s provider cooldown
     if (cooledDown.has(cheapSpec.provider)) {
       ruleFired = "provider_cooldown_hold";
       forcedByGuardrail = true;
@@ -285,7 +290,6 @@ export function enforcePolicy(
     }
   }
 
-  // 7. Fail over immediately if the selected provider is in a 60s rate-limit cooldown
   if (cooledDown.has(chosenSpec.provider)) {
     const failoverSpec = findAvailableModel(policy, cooledDown);
     if (failoverSpec && failoverSpec.id !== chosenSpec.id) {

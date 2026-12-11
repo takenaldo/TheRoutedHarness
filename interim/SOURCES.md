@@ -1,30 +1,38 @@
-# Sources & Mechanism Citations
+# Engineering Sources & Failure Mechanism Grounding
 
-This document maps each mechanism used in `interim/world/` to its documentation alias or observed run artifact, with full references at the end.
-
-## Mechanism-to-Source Mapping
-
-| Incident | Mechanism | Basis (Documented vs. Observed) | Alias / Artifact |
-| :--- | :--- | :--- | :--- |
-| **Incident 1** | `CacheTracker` estimates `prefixTokens` from prior turn `prompt + output`, lagging behind newly injected tool outputs by up to 7× (`1,471` estimated vs `10,505` actual) | **Observed** in our own run + documented in `KNOWN_GAPS.md` §3 | `Observed Run 157` (`traces/decisions-2026-12-08T11-42-37-576Z-157.jsonl`, decisions 4–5) |
-| **Incident 1** | `policy.yaml` v1.0.0 vs `models.json` rate-sheet mismatch (`0.15` vs `0.075` Gemini `cacheRead`; `0.15` vs `0.33` Groq `input`) | **Observed** in repository config + **Documented** | `Prompt caching prices A`, `Prompt caching prices B`, `policy.yaml`, `models.json` |
-| **Incident 2** | `pi.setModel()` in `turn_start` takes effect on the **very next LLM call** in the same agent loop and invalidates the prior provider's cache | **Documented** + **Observed** in our own run | `Pi extensions`, `Observed Run 141` (`traces/decisions-2026-12-08T11-20-39-996Z-141.jsonl`, decisions 0–1) |
-| **Incident 2** | Pi drops prior models' thinking/reasoning blocks on cross-provider switches | **Documented** | `Pi extensions`, `KNOWN_GAPS.md` §4 |
-| **Incident 2** | Google Gemini implicit caching requires `>= 2,048` prefix tokens (`0` cached below threshold; `100%` cached at `8,456`–`10,505` tokens) | **Documented** + **Observed** in our own runs | `Prompt caching prices A`, `Observed Run 141`, `Observed Run 157` |
-| **Incident 2** | Groq free-tier `8,000 TPM` limit causes `HTTP 429` retries when long prefixes step down | **Documented** | `Gateway free-tier limits`, `KNOWN_GAPS.md` §2 |
-| **Incident 3** | Empty/retried turns (`output: 0`) increment `turnsWithoutProgress` (`1 → 2 → 3`), triggering `Stuck signal detected` escalation to `frontier` (`high` effort) | **Observed** in our own run | `Observed Run 157` (`traces/decisions-2026-12-08T11-42-37-576Z-157.jsonl`, decisions 1–4) |
-| **Incident 3** | `SignalTracker` treats any non-zero exit code (e.g., `grep`/`rg` exit `1`) identically to test/build failures | **Documented** in plugin gap register | `KNOWN_GAPS.md` §5, `.pi/extensions/routed-harness/signals.ts` |
-| **Incident 3 (Decoy)** | Prompt/ticket text attempting to override model selection (`73.5%` injection rate on Jev) | **Documented** | `Jev injection report 2026` |
+This document grounds the **Meridian AI Gateway & Agent Mesh** world model (`interim/world/world.yaml`) and each planted failure mechanism in real-world LLM routing gateway architectures and Sim Hours component semantics.
 
 ---
 
-## Full References
+## 1. World Architecture Grounding
 
-- **Pi extensions:** Pi, *Extension API* (`pi.setModel`, `model_select`, `before_provider_request`, `session_compact`), `@earendil-works/pi-coding-agent` (`0.84.1` container / `1.8.0` local).
-- **Prompt caching prices A:** Anthropic / Google AI Studio, *Prompt caching* developer documentation (cache read/write multipliers, `0.05×` read ratio, minimum prefix thresholds, and cache lifetimes).
-- **Prompt caching prices B:** OpenAI / Groq, *Prompt caching* API documentation (`50%` cached-input discount on exact prefix match, `300s` TTL, `1,024`-token minimum prefix).
-- **Gateway free-tier limits:** Groq & Google AI Studio / OpenRouter, *API limits* (`8,000 TPM` / `30 RPM` / `200,000 TPD` free-tier request and token caps).
-- **Jev injection report 2026:** Pulumi, *Route every Claude Code message to the right model with Jev*, Pulumi blog (reports `73.5%` model-choice shift from injected text).
-- **Brier 1950:** Glenn W. Brier, *Verification of forecasts expressed in terms of probability*, Monthly Weather Review 78(1):1–3, 1950.
-- **Observed Run 141:** Local Pi + `routed-harness` trace `traces/decisions-2026-12-08T11-20-39-996Z-141.jsonl` (verified mid-run `pi.setModel()` switch from Groq `1,024` cached tokens to Gemini `1,235` uncached tokens on `auth`).
-- **Observed Run 157:** Local Pi + `routed-harness` trace `traces/decisions-2026-12-08T11-42-37-576Z-157.jsonl` (verified `1,471` → `10,505` prefix estimation jump, `output: 0` turns incrementing `turnsWithoutProgress` to `3`, and `100%` Gemini cache hits at `8,456`–`8,642` tokens).
+- **Policy-Driven Tier Routing (`software/model-router@1.0.0`):**
+  - Models a deterministic policy router sitting between autonomous agent task runners (`workload-runner`) and multi-tier LLM inference endpoints (`llm-gateway-provider`).
+  - Separates routine low-complexity tasks (`default_tier: 1`, `groq/llama-3.3-70b-versatile` at `20` minor units/1M input tokens) from high-stakes paths (`floor_paths: ["review", "plan", "checkout", "ledger", "iam"]`) that require frontier reasoning (`floor_tier: 3`, `anthropic/claude-sonnet-4-6` at `300` minor units/1M input tokens).
+- **FinOps Token & Cache Telemetry (`software/usage-meter@1.0.0`):**
+  - Models real-time token metering across cached (`cached_price_bp: 1000`, 10% of base input rate), uncached input, and output (`output_price_multiple: 5`) usage streams (`llm-gateway-provider.usage_out` -> `cost-telemetry.usage_in`).
+  - When a policy floor failure downgrades tier-3 traffic (`300` minor units/1M) to tier-1 traffic (`20` minor units/1M), unit spend drops by 15x while compliance gates fail—creating a measurable FinOps anomaly alongside router decision logs.
+
+---
+
+## 2. Mechanism & Decoy Grounding by Scenario
+
+### Mechanism: `policy_field_renamed` on `software/model-router@1.0.0`
+- **Real-World Engineering Pattern (Silent Schema Drift in Policy-as-Code):**
+  - Configuration schemas for model gateways frequently evolve across config syncs or schema migrations (e.g., renaming `floor` to `min_tier`). When a router plugin performs a permissive lookup on the policy payload and falls back to `default_tier: 1` upon a missing key rather than failing closed, sensitive paths silently downgrade to economy models without throwing HTTP 5xx errors.
+- **Simulation Driver & Repair:**
+  - Planted via `faults[].mechanism: policy_field_renamed` on `edge-router` (`derive.floor` drops from `3` to `1`).
+  - Repaired via `component.act` invoking `edge-router`'s declared action `set_plugin_field` (`params: {field: min_tier}`), restoring `derive.floor >= 3`.
+- **Near-Miss Mechanism (`close` in `rubric.yaml`):**
+  - `fallback_ignores_floor` on `edge-router` awards partial credit (`5000 bp`) when a solver correctly localizes the failure to `edge-router` floor enforcement but misattributes the cause to fallback behavior rather than policy field resolution.
+
+### Decoy Grounding (Interview Defense)
+1. **Scenario 1 (`router-checkout-downgrade`) — Decoy `ev-decoy-cache-flush`:**
+   - *Why plausible:* At `09:50:00` (20 minutes before the alert), `llm-gateway-provider` logged a 3,600s prompt-cache TTL window expiration (`cold-write prefix`). Engineers frequently confuse cache cold-starts with routing downgrades.
+   - *Why ruled out:* Cache TTL expiration only affects cached vs. uncached token pricing on `anthropic/claude-sonnet-4-6`; it never alters tier selection or routes requests to `groq/llama-3.3-70b-versatile`. `ev-router-obs` proves `edge-router` derived `floor = 1`.
+2. **Scenario 2 (`router-iam-audit-bypass`) — Decoy `ev-decoy-pr-header`:**
+   - *Why plausible:* At `14:14:02`, `workload-runner` logged PR #884 metadata containing `note='fast-track low-cost check'`, tempting an investigator to suspect prompt injection steering the model router.
+   - *Why ruled out:* Deterministic policy routers evaluate structured path attributes (`iam`, `review`) against `floor_paths` and never parse PR comments or prompt bodies. `ev-router-obs` confirms the schema key mismatch on `edge-router`.
+3. **Scenario 3 (`router-ledger-tier-drop`) — Decoy `ev-decoy-fast-429`:**
+   - *Why plausible:* At `16:40:12`, `llm-gateway-provider` logged an `HTTP 429 rate_limit_exceeded` warning with a 60-second cooldown, tempting a solver to blame transient rate-limit fallback thrashing.
+   - *Why ruled out:* The log's second line (`16:41:12 INFO Cooldown cleared; HTTP 200 OK`) proves the cooldown expired 24 minutes before the `17:05` incident, and `HTTP 429` on economy models would escalate traffic upward rather than pinning tier-3 paths to tier 1.

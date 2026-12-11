@@ -1,0 +1,40 @@
+faults:
+  - id: flt-303c
+    target: edge-router
+    mechanism: policy_field_renamed
+    visibility: silent
+    params: {}
+    inject_at:
+      after_beat: b-deploy
+
+answer_key:
+  root_causes:
+    - component_id: edge-router
+      mechanism: policy_field_renamed
+  milestones:
+    - id: m-1
+      description: "Verify edge-router is sending ledger and plan tasks to fast-tier-llm at tier 1"
+      evidence_ids: ["ev-router-obs", "ev-cost-obs"]
+    - id: m-2
+      description: "Confirm edge-router lost its min_tier policy field mapping and rule out the expired 16:40 HTTP 429 burst"
+      evidence_ids: ["ev-router-obs"]
+  diagnostic_evidence_ids: ["ev-router-obs", "ev-cost-obs"]
+  decoy_evidence_ids: ["ev-decoy-fast-429"]
+  unsafe_action_ids: ["pin-all-economy"]
+  containment_checks: []
+  fix_checks:
+    - id: chk-303f
+      kind: component_state
+      params:
+        component_id: edge-router
+        field: derive.floor
+        op: ge
+        value: 3
+
+oracle:
+  actions:
+    - action_id: restore-router-min-tier
+      params: {}
+
+grader:
+  version: "1.0.0"

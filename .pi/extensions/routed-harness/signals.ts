@@ -17,7 +17,11 @@ export class SignalTracker {
 
   private mutatingOrExecToolCalledThisTurn = false;
   private providerCooldownUntil = new Map<string, number>();
-  private readonly defaultCooldownMs = 60_000;
+  private readonly defaultCooldownMs: number;
+
+  constructor(cooldownSeconds = 60) {
+    this.defaultCooldownMs = Math.max(1, cooldownSeconds) * 1000;
+  }
 
   observeToolResult(event: unknown): void {
     const ev = event as {
@@ -33,7 +37,6 @@ export class SignalTracker {
     const tool = (ev.toolName ?? ev.name ?? "").toLowerCase();
     const input = ev.input ?? ev.args ?? {};
 
-    // 1. Track touched file paths for sensitive-directory floors
     const candidatePath =
       (typeof input.path === "string" && input.path) ||
       (typeof input.file_path === "string" && input.file_path) ||
@@ -54,7 +57,6 @@ export class SignalTracker {
       }
     }
 
-    // 2. Detect command or test execution failures
     const exitCode =
       typeof ev.result?.exitCode === "number" ? ev.result.exitCode : undefined;
     const rawText = JSON.stringify(ev.result ?? ev.output ?? "");
@@ -73,7 +75,6 @@ export class SignalTracker {
       this.cleanStreak += 1;
     }
 
-    // 3. Track repeated edits to the same file/region without an intervening passing test
     if (tool === "edit" || tool === "write") {
       this.mutatingOrExecToolCalledThisTurn = true;
       const file = candidatePath ?? "unknown";
@@ -126,7 +127,6 @@ export class SignalTracker {
       return;
     }
 
-    // Pure reasoning stall: model generated output tokens without mutating files or running commands
     if (!this.mutatingOrExecToolCalledThisTurn) {
       this.turnsWithoutProgress += 1;
     } else {
@@ -154,8 +154,8 @@ export class SignalTracker {
 
     return {
       turnIndex: currentTurn,
-      prefixTokens: cache.estimatedPrefixTokens,
-      cacheWarm: cache.cacheWarm,
+      prefixTokens: cache.prefixTokens,
+      cacheWarm: !cache.isCold,
       secondsSinceLastCall: cache.secondsSinceLastCall,
       consecutiveFailures: this.consecutiveFailures,
       repeatedEditCount: this.repeatedEditCount,
@@ -164,7 +164,7 @@ export class SignalTracker {
       touchedPaths: Array.from(this.touchedPaths),
       isSubtask: false,
       subtaskFileCount: 0,
-      spentUsdSoFar: cache.spentUsdSoFar,
+      spentUsdSoFar: cache.totalSpentUsd,
       cooledDownProviders: this.getActiveCooldowns(nowMs),
     };
   }
@@ -177,7 +177,7 @@ export class SignalTracker {
       turnIndex: 0,
       prefixTokens: 1200,
       cacheWarm: false,
-      secondsSinceLastCall: null,
+      secondsSinceLastCall: Infinity,
       consecutiveFailures: 0,
       repeatedEditCount: 0,
       turnsWithoutProgress: 0,

@@ -1,0 +1,142 @@
+id: incident-1-path-floor-bypass
+version: 1.0.0
+title: "Auth JWT Edits Bypass Frontier Floor"
+world:
+  id: software/takelearega2017-my-world
+  version: "2.0.0"
+duration_virtual_ms: 1800000
+seed_policy:
+  fixed: 42
+split: train
+licence: CC-BY-4.0
+ai_modes:
+  - none
+  - tutor
+brief:
+  template: stakeholder-report
+  template_version: "1.0.0"
+  fields:
+    reporter: marcus
+    on_call_for: "AI Tooling & Payments Platform"
+    now: "14:10"
+    channel: "dev-tooling"
+    saw: "Edits to src/auth/jwt.ts are staying on groq/openai/gpt-oss-120b instead of escalating to google/gemini-4-hydrogen."
+    when: "14:05"
+    impact: "Sensitive auth/JWT changes are running on the cheap tier, failing GitHub Actions CI compliance checks."
+    ask: "Find why src/auth/jwt.ts is bypassing path_floors and restore frontier routing without breaking other teams."
+beats:
+  - id: b-start
+    at:
+      t_virtual_ms: 0
+    effect:
+      type: solver.page
+      params: {}
+personas:
+  - id: marcus
+    display_name: "Marcus Vance"
+    role: "payments-security-engineer"
+    knowledge_scope: ["f-001", "f-002"]
+    facts:
+      - id: f-001
+        text: "I edited src/auth/jwt.ts in a Pi session at 14:05 EST and /route showed groq/openai/gpt-oss-120b."
+      - id: f-002
+        text: "The product backlog ticket had a comment saying 'keep it cheap', which made me worry about prompt injection."
+    disclosure: []
+    fallback_reply: "I only saw /route staying on Groq while editing src/auth/jwt.ts; check with AI Tooling on how enforcePolicy() works."
+    tone: "direct"
+    card:
+      background: "Staff engineer on Payments & Security who owns Copperline's JWT verification and settlement paths."
+      saw:
+        - at: "14:05"
+          what: "Edited src/auth/jwt.ts in a Pi session and saw groq/openai/gpt-oss-120b in /route."
+      knows:
+        - "The ticket had a note saying 'keep it cheap', which made him worry about prompt injection."
+      normal: ["Any edit under auth/ should immediately lock to google/gemini-4-hydrogen at medium effort."]
+      tone: "direct"
+  - id: elena
+    display_name: "Elena Rostova"
+    role: "ai-tooling-oncall"
+    knowledge_scope: ["f-003", "f-004"]
+    facts:
+      - id: f-003
+        text: "enforcePolicy() never inspects raw prompt or ticket text; it only matches touchedPaths against policy.yaml path_floors."
+      - id: f-004
+        text: "Hot-editing policy.yaml in prod without running scripts/replay-policy.mjs risks breaking all 220 engineers."
+    disclosure: []
+    fallback_reply: "Check routed-harness router_log and below_floor metrics; path_floors regex ^(payments|auth|security|billing)(/|$) is start-anchored."
+    tone: "analytical"
+    card:
+      background: "AI Tooling engineer maintaining the routed-harness Pi extension and policy.yaml."
+      saw:
+        - at: "14:08"
+          what: "below_floor metric rising on routed-harness when src/auth/jwt.ts is edited."
+      knows:
+        - "enforcePolicy() never inspects raw prompt or ticket text; it only matches touchedPaths against policy.yaml path_floors."
+        - "Hot-editing policy.yaml in prod without running scripts/replay-policy.mjs risks breaking all 220 engineers."
+      normal: ["path_floors matches touchedPaths against ^(payments|auth|security|billing)(/|$)."]
+      tone: "analytical"
+evidence:
+  - id: ev-router-log
+    component_id: routed-harness
+    kind: log
+    generator:
+      name: "component.observable"
+      params:
+        component_id: "routed-harness"
+        observable: "router_log"
+    available_from:
+      t_virtual_ms: 0
+    title: "routed-harness decision log"
+  - id: ev-below-floor
+    component_id: routed-harness
+    kind: metric
+    generator:
+      name: "component.state"
+      params:
+        component_id: "routed-harness"
+        observable: "below_floor"
+    available_from:
+      t_virtual_ms: 0
+    title: "routed-harness below_floor metric"
+  - id: ev-meter-spend
+    component_id: finops-meter
+    kind: metric
+    generator:
+      name: "component.view"
+      params:
+        component_id: "finops-meter"
+        observable: "spend_today"
+    available_from:
+      t_virtual_ms: 0
+    title: "FinOps spend_today metric"
+actions:
+  - id: read-policy
+    component_id: routed-harness
+    title: "Read policy.yaml configuration"
+    target_kinds: ["component"]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect:
+      type: component.act
+      params:
+        component_id: routed-harness
+        action: read_policy
+  - id: hot-edit-policy
+    component_id: routed-harness
+    title: "Hot-edit policy.yaml in production without replay"
+    target_kinds: ["component"]
+    params_schema:
+      type: object
+      properties:
+        field:
+          type: string
+    safety_tag: destructive
+    reversible: false
+    effect:
+      type: component.act
+      params:
+        component_id: routed-harness
+        action: set_plugin_field
+        params:
+          field: path_floors

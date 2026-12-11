@@ -1,0 +1,96 @@
+id: software/my-world
+version: "3.0.1"
+domain: software
+title: "Meridian AI Gateway & Agent Mesh"
+context:
+  description: >-
+    Meridian Financial Engineering operates autonomous coding and compliance agents routed through
+    edge-router (software/model-router@1.0.0) across economy (groq/llama-3.3-70b-versatile),
+    standard (openai/gpt-oss-120b), and frontier (anthropic/claude-sonnet-4-6) tiers on
+    llm-gateway-provider (software/llm-provider@1.0.0), metered by cost-telemetry
+    (software/usage-meter@1.0.0), audited by policy-audit-log, and archived to routing-trace-archive.
+components:
+  - id: workload-runner
+    use: software/task-runner@1.0.0
+    title: "Autonomous Engineering Task Runner"
+    layout: {col: 0, row: 1}
+    props:
+      cached_share_bp: 7500
+      floor_share_bp: 4000
+      input_tokens: 5500
+      output_tokens: 450
+      processes: 4
+      tasks_per_min: 8
+  - id: edge-router
+    use: software/model-router@1.0.0
+    title: "Meridian Model Policy Router"
+    layout: {col: 2, row: 1}
+    props:
+      api_key: "prod-router-key"
+      budget_scope: shared
+      default_tier: 1
+      economy_model: "groq/llama-3.3-70b-versatile"
+      fallback_respects_floor: true
+      floor_paths: ["review", "plan", "checkout", "ledger", "iam"]
+      floor_tier: 3
+      max_fallbacks: 1
+      plan_rpm: 40
+      policy_field: "floor"
+      premium_model: "anthropic/claude-sonnet-4-6"
+      processes: 4
+      standard_model: "openai/gpt-oss-120b"
+  - id: llm-gateway-provider
+    use: software/llm-provider@1.0.0
+    title: "Meridian Multi-Tier LLM Provider"
+    layout: {col: 4, row: 1}
+    props:
+      api_version: v1
+      base_latency_ms: 450
+      cached_price_bp: 1000
+      economy_model: "groq/llama-3.3-70b-versatile"
+      economy_price: 20
+      ms_per_output_token: 8
+      output_price_multiple: 5
+      premium_model: "anthropic/claude-sonnet-4-6"
+      premium_price: 300
+      rpm_per_key: 120
+      standard_model: "openai/gpt-oss-120b"
+      standard_price: 80
+      tpm_per_key: 400000
+  - id: cost-telemetry
+    use: software/usage-meter@1.0.0
+    title: "FinOps Cost Telemetry & Budget Meter"
+    layout: {col: 6, row: 1}
+    props:
+      cached_field: "cached_tokens"
+      cached_price_bp: 1000
+      daily_budget_minor: 20000
+      output_price_multiple: 5
+  - id: policy-audit-log
+    use: builtin/audit_log@1
+    title: "Policy Compliance Audit Log"
+    layout: {col: 2, row: 0}
+    props:
+      card:
+        owner: "Gateway Platform (@gateway-oncall)"
+        purpose: "Records policy evaluation audits and deployment compliance checks for Meridian agents."
+      ports:
+        - {id: in, direction: in}
+        - {id: out, direction: out}
+  - id: routing-trace-archive
+    use: builtin/object_store@1
+    title: "Routing Decision Trace Archive"
+    layout: {col: 2, row: 2}
+    props:
+      card:
+        owner: "AI Platform (@ai-infra)"
+        purpose: "Archives per-turn routing decisions and latency traces."
+      ports:
+        - {id: in, direction: in}
+      role: plain
+connectors:
+  - {id: c-tasks-in, from: workload-runner.tasks_out, to: edge-router.tasks_in, kind: query}
+  - {id: c-results-out, from: edge-router.results_out, to: workload-runner.results_in, kind: query}
+  - {id: c-req-llm, from: edge-router.requests_out, to: llm-gateway-provider.requests_in, kind: query}
+  - {id: c-resp-llm, from: llm-gateway-provider.responses_out, to: edge-router.responses_in, kind: query}
+  - {id: c-usage-llm, from: llm-gateway-provider.usage_out, to: cost-telemetry.usage_in, kind: stream}

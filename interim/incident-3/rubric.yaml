@@ -1,0 +1,45 @@
+version: "1.0.0"
+weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close:
+  - component_id: routed-harness
+    mechanism: fallback_ignores_floor
+oracle_trajectory:
+  - tool: view
+    args: {}
+  - tool: read_evidence
+    args:
+      evidence_id: ev-router-obs
+  - tool: read_evidence
+    args:
+      evidence_id: ev-meter-spend
+  - tool: ask_person
+    args:
+      persona_id: sarah
+      question: "Is the 20-minute-old Groq 429 burst causing this, or is it the step-down from warm Gemini cache?"
+  - tool: cite
+    args:
+      finding_id: finding-1
+      evidence_id: ev-router-obs
+  - tool: cite
+    args:
+      finding_id: finding-1
+      evidence_id: ev-meter-spend
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: routed-harness
+      mechanism: policy_field_renamed
+      summary: "routed-harness lost its min_tier policy field mapping, letting clean_streak_step_down switch 8,500+ token warm Gemini caches ($0.075/1M read) back to Groq ($0.33/1M cold write)."
+  - tool: set_confidence
+    args:
+      finding_id: finding-1
+      p_bp: 9000
+  - tool: execute_action
+    args:
+      action_id: restore-router-min-tier
+      params:
+        field: min_tier
+  - tool: end_run
+    args: {}

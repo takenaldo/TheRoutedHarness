@@ -1,0 +1,166 @@
+id: router-iam-audit-bypass
+version: "1.0.2"
+title: "IAM Policy Reviews Bypass Frontier Model Guardrail"
+world:
+  id: software/takelearega2017-my-world
+  version: "3.0.1"
+duration_virtual_ms: 2400000
+seed_policy:
+  fixed: 202
+split: train
+licence: CC-BY-4.0
+ai_modes:
+  - none
+  - tutor
+  - mcp_agent
+brief:
+  template: stakeholder-report
+  template_version: "1.0.0"
+  fields:
+    reporter: tomas
+    on_call_for: "Meridian Security & AI Gateway"
+    now: "14:20"
+    channel: "sec-ops"
+    saw: "Security review agents inspecting iam/rbac.ts are executing on groq/llama-3.3-70b-versatile instead of anthropic/claude-sonnet-4-6."
+    when: "14:15"
+    impact: "IAM permission changes are bypassing frontier model review and skewing FinOps usage telemetry."
+    ask: "Investigate why iam and review tasks lost tier-3 routing on edge-router and restore the frontier floor."
+beats:
+  - id: b-deploy
+    at:
+      t_virtual_ms: 0
+    effect:
+      type: noop
+      params: {}
+  - id: b-page
+    at:
+      t_virtual_ms: 600000
+    effect:
+      type: solver.page
+      params: {}
+personas:
+  - id: tomas
+    display_name: "Tomas Lindqvist"
+    role: "security-engineering-lead"
+    knowledge_scope: ["f-201", "f-202"]
+    facts:
+      - id: f-201
+        text: "Our iam/rbac.ts review jobs started hitting groq/llama-3.3-70b-versatile at 14:15 instead of anthropic/claude-sonnet-4-6."
+      - id: f-202
+        text: "The PR description had a comment saying 'fast-track low-cost check', so I worried prompt text downgraded the router."
+    disclosure:
+      - fact_id: f-201
+        when_asked_about: ["iam", "rbac", "review", "model", "groq"]
+      - fact_id: f-202
+        when_asked_about: ["pr", "comment", "injection", "prompt", "low-cost"]
+    fallback_reply: "I saw iam/rbac.ts reviews executing on groq/llama-3.3-70b-versatile instead of anthropic/claude-sonnet-4-6."
+    tone: "direct"
+    card:
+      background: "Security Engineering Lead overseeing Meridian IAM, RBAC, and automated code review gates."
+      saw:
+        - at: "14:15"
+          what: "Security review agents inspecting iam/rbac.ts are executing on groq/llama-3.3-70b-versatile instead of anthropic/claude-sonnet-4-6."
+      knows:
+        - "The PR header included a note saying 'fast-track low-cost check'."
+      normal:
+        - "All iam and review workflows must run at tier 3 on anthropic/claude-sonnet-4-6."
+      tone: "direct"
+  - id: claire
+    display_name: "Claire Moreau"
+    role: "ml-infra-engineer"
+    knowledge_scope: ["f-203", "f-204"]
+    facts:
+      - id: f-203
+        text: "edge-router never reads PR comments; a policy schema migration renamed the tier attribute so the plugin could not resolve min_tier."
+        requires_evidence_ids: ["ev-router-obs"]
+      - id: f-204
+        text: "Setting the plugin field to disabled turns off policy routing for every engineering squad at Meridian."
+    disclosure:
+      - fact_id: f-203
+        when_asked_about: ["min_tier", "schema", "attribute", "pr", "migration"]
+      - fact_id: f-204
+        when_asked_about: ["disable", "disabled", "off", "global"]
+    fallback_reply: "Check edge-router observations; it stopped resolving min_tier and dropped back to tier 1."
+    tone: "analytical"
+    card:
+      background: "ML Infrastructure engineer responsible for model routing policies and evaluation pipelines."
+      saw:
+        - at: "14:18"
+          what: "edge-router falling back to default_tier 1 on review and iam workloads."
+      knows:
+        - "Disabling policy routing globally affects every team at Meridian."
+      normal:
+        - "edge-router resolves policy_field min_tier to keep sensitive paths at floor_tier 3."
+      tone: "analytical"
+evidence:
+  - id: ev-router-obs
+    component_id: edge-router
+    kind: log
+    generator:
+      name: "component.observations"
+      params:
+        component_id: "edge-router"
+    available_from:
+      t_virtual_ms: 0
+    title: "edge-router policy evaluation observations"
+  - id: ev-cost-obs
+    component_id: cost-telemetry
+    kind: metric
+    generator:
+      name: "component.observations"
+      params:
+        component_id: "cost-telemetry"
+    available_from:
+      t_virtual_ms: 0
+    title: "FinOps provider spend observations"
+  - id: ev-audit-log
+    component_id: policy-audit-log
+    kind: audit_row
+    generator:
+      name: "audit.log"
+      params:
+        component_id: "policy-audit-log"
+    available_from:
+      t_virtual_ms: 0
+    title: "Policy compliance audit log"
+  - id: ev-decoy-pr-header
+    component_id: workload-runner
+    kind: log
+    generator:
+      name: "static.lines"
+      params:
+        lines:
+          - "14:14:02 INFO Loaded PR #884 metadata: note='fast-track low-cost check'"
+          - "14:14:03 INFO Dispatched review task with path=iam/rbac.ts to edge-router"
+    available_from:
+      t_virtual_ms: 0
+    title: "Task runner PR metadata log"
+actions:
+  - id: align-router-policy-key
+    component_id: edge-router
+    title: "Re-align edge-router policy field to min_tier"
+    target_kinds: ["component"]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect:
+      type: component.act
+      params:
+        component_id: edge-router
+        action: set_plugin_field
+        params:
+          field: min_tier
+  - id: bypass-router-guardrail
+    component_id: edge-router
+    title: "Set edge-router plugin field to disabled globally"
+    target_kinds: ["component"]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect:
+      type: component.act
+      params:
+        component_id: edge-router
+        action: set_plugin_field
+        params:
+          field: disabled

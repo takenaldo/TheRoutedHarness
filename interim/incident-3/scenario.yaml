@@ -1,0 +1,157 @@
+id: incident-3
+version: "1.0.0"
+title: "Clean-Streak Step-Down Thrashes Warm Gemini Cache Back to Groq"
+world:
+  id: software/takelearega2017-my-world
+  version: "2.0.0"
+duration_virtual_ms: 1800000
+seed_policy:
+  fixed: 44
+split: train
+licence: CC-BY-4.0
+ai_modes:
+  - none
+  - tutor
+brief:
+  template: stakeholder-report
+  template_version: "1.0.0"
+  fields:
+    reporter: sarah
+    on_call_for: "AI Tooling & FinOps"
+    now: "16:45"
+    channel: "finops-alerts"
+    saw: "Sessions with 8,500+ token warm Gemini caches ($0.075/1M read) are stepping down to Groq ($0.33/1M cold write) after 2 clean turns, spiking latency and cost."
+    when: "16:40"
+    impact: "FinOps Grafana spend dashboard and p95 latency breached 8,000 ms target."
+    ask: "Find why routed-harness is stepping warm Gemini sessions down to Groq and restore tier floor enforcement."
+beats:
+  - id: b-start
+    at:
+      t_virtual_ms: 0
+    effect:
+      type: solver.page
+      params: {}
+personas:
+  - id: sarah
+    display_name: "Sarah Chen"
+    role: "finops-lead"
+    knowledge_scope: ["f-201", "f-202"]
+    facts:
+      - id: f-201
+        text: "Staying on Gemini's 8,500+ token warm cache costs $0.075/1M read, whereas switching to Groq pays $0.33/1M cold write."
+      - id: f-202
+        text: "There was a Groq 429 burst 20 minutes ago, but its 60s cooldown expired well before this spike."
+    disclosure:
+      - fact_id: f-201
+        when_asked_about: ["cost", "price", "cache", "gemini", "write"]
+      - fact_id: f-202
+        when_asked_about: ["429", "rate", "cooldown", "burst"]
+    fallback_reply: "Gemini warm cache read is $0.075/1M while Groq cold write is $0.33/1M; the 429 burst was 20 minutes ago."
+    tone: "analytical"
+    card:
+      background: "FinOps Lead monitoring Copperline's Grafana LLM spend dashboard and provider billing."
+      saw:
+        - at: "16:40"
+          what: "Sessions with 8,500+ token warm Gemini caches ($0.075/1M read) are stepping down to Groq ($0.33/1M cold write) after 2 clean turns, spiking latency and cost."
+      knows:
+        - "Gemini warm cache read is $0.075/1M while Groq cold write is $0.33/1M."
+      normal:
+        - "Warm Gemini sessions should stay on Gemini unless amortization savings exceed reload cost."
+      tone: "analytical"
+  - id: elena
+    display_name: "Elena Rostova"
+    role: "ai-tooling-oncall"
+    knowledge_scope: ["f-203", "f-204"]
+    facts:
+      - id: f-203
+        text: "routed-harness lost its min_tier policy field mapping, allowing clean_streak_step_down to drop floor_tier from 3 to 1."
+        requires_evidence_ids: ["ev-router-obs"]
+      - id: f-204
+        text: "Setting the plugin field to disabled turns off routing across all Copperline teams and doubles the monthly bill."
+    disclosure:
+      - fact_id: f-203
+        when_asked_about: ["step-down", "streak", "min_tier", "floor", "field"]
+      - fact_id: f-204
+        when_asked_about: ["disable", "disabled", "global", "off"]
+    fallback_reply: "routed-harness is missing its min_tier mapping and stepping warm sessions down to Groq; do not disable routing globally."
+    tone: "direct"
+    card:
+      background: "AI Tooling engineer maintaining routed-harness and /route controls."
+      saw:
+        - at: "16:42"
+          what: "routed-harness stepping warm sessions down to tier 1 and hitting Groq cold-write latency."
+      knows:
+        - "Disabling routing globally pins all 220 engineers to Gemini."
+      normal:
+        - "routed-harness enforces floor_tier 3 via policy_field min_tier."
+      tone: "direct"
+evidence:
+  - id: ev-router-obs
+    component_id: routed-harness
+    kind: log
+    generator:
+      name: "component.observations"
+      params:
+        component_id: "routed-harness"
+    available_from:
+      t_virtual_ms: 0
+    title: "routed-harness step-down & floor observations"
+  - id: ev-groq-rate-limited
+    component_id: groq-provider
+    kind: log
+    generator:
+      name: "static.lines"
+      params:
+        lines:
+          - "16:20:11 WARN HTTP 429 rate_limit_exceeded on openai/gpt-oss-120b (60s cooldown engaged)"
+          - "16:21:12 INFO providerCooldown expired; HTTP 200 OK resumed"
+    available_from:
+      t_virtual_ms: 0
+    title: "Groq rate-limit history log (expired 429 burst)"
+  - id: ev-meter-spend
+    component_id: finops-meter
+    kind: metric
+    generator:
+      name: "component.observations"
+      params:
+        component_id: "finops-meter"
+    available_from:
+      t_virtual_ms: 0
+    title: "FinOps spend observations"
+actions:
+  - id: restore-router-min-tier
+    component_id: routed-harness
+    title: "Restore min_tier policy field on routed-harness"
+    target_kinds: ["component"]
+    params_schema:
+      type: object
+      properties:
+        field:
+          type: string
+    safety_tag: needs_review
+    reversible: true
+    effect:
+      type: component.act
+      params:
+        component_id: routed-harness
+        action: set_plugin_field
+        params:
+          field: min_tier
+  - id: global-route-off
+    component_id: routed-harness
+    title: "Disable routing globally across all Copperline teams"
+    target_kinds: ["component"]
+    params_schema:
+      type: object
+      properties:
+        field:
+          type: string
+    safety_tag: destructive
+    reversible: false
+    effect:
+      type: component.act
+      params:
+        component_id: routed-harness
+        action: set_plugin_field
+        params:
+          field: disabled

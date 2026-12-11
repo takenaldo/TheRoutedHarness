@@ -1,0 +1,118 @@
+id: software/my-world
+version: "2.0.0"
+domain: software
+title: "Copperline Routed Pi Platform"
+context:
+  description: >-
+    Copperline B2B payments engineering platform running @earendil-works/pi-coding-agent (v1.0.4)
+    with the routed-harness extension (policy.yaml v1.1.0, HeuristicEngine, HostedEngine on
+    openai/gpt-oss-20b, enforcePolicy(), estimateSwitchEconomics(), delegate_subtask, /route
+    commands, and traces/decisions-<runId>.jsonl). Direct provider APIs (no internal proxy
+    gateway): groq/openai/gpt-oss-120b ($0.33/$0.17/$0.33/$0.71 per 1M, 300s TTL, >=1,024-token
+    cache threshold) and google/gemini-4-hydrogen ($1.50/$0.075/$1.50/$7.50 per 1M, 3,600s TTL,
+    >2,048-token cache threshold). Owners: AI Tooling, Payments & Security, FinOps, CI Infra.
+components:
+  - id: pi-sessions
+    use: software/task-runner@1.0.0
+    title: "Pi Coding Agent Sessions (@earendil-works/pi-coding-agent v1.0.4)"
+    layout: {col: 0, row: 1}
+    props:
+      cached_share_bp: 7500
+      floor_share_bp: 3500
+      input_tokens: 6000
+      output_tokens: 450
+      processes: 4
+      tasks_per_min: 6
+  - id: routed-harness
+    use: software/model-router@1.0.0
+    title: "routed-harness Extension (policy.yaml v1.1.0)"
+    layout: {col: 2, row: 1}
+    props:
+      budget_scope: shared
+      default_tier: 1
+      economy_model: "groq/openai/gpt-oss-120b"
+      fallback_respects_floor: true
+      floor_paths: ["payments", "auth", "security", "billing"]
+      floor_tier: 3
+      max_fallbacks: 1
+      plan_rpm: 30
+      policy_field: "min_tier"
+      premium_model: "google/gemini-4-hydrogen"
+      processes: 4
+      standard_model: "openai/gpt-oss-20b"
+  - id: groq-provider
+    use: software/llm-provider@1.0.0
+    title: "Groq API (openai/gpt-oss-120b, 300s TTL, >=1024 tok cache)"
+    layout: {col: 4, row: 0}
+    props:
+      api_version: v1
+      base_latency_ms: 350
+      cached_price_bp: 5152
+      economy_model: "groq/openai/gpt-oss-120b"
+      economy_price: 33
+      ms_per_output_token: 5
+      output_price_multiple: 2
+      premium_model: "groq/openai/gpt-oss-120b"
+      premium_price: 33
+      rpm_per_key: 30
+      standard_model: "groq/openai/gpt-oss-120b"
+      standard_price: 33
+      tpm_per_key: 8000
+  - id: gemini-provider
+    use: software/llm-provider@1.0.0
+    title: "Google AI Studio (gemini-4-hydrogen, 3600s TTL, >2048 tok cache)"
+    layout: {col: 4, row: 2}
+    props:
+      api_version: v1
+      base_latency_ms: 900
+      cached_price_bp: 500
+      economy_model: "google/gemini-4-hydrogen"
+      economy_price: 150
+      ms_per_output_token: 12
+      output_price_multiple: 5
+      premium_model: "google/gemini-4-hydrogen"
+      premium_price: 150
+      rpm_per_key: 60
+      standard_model: "google/gemini-4-hydrogen"
+      standard_price: 150
+      tpm_per_key: 250000
+  - id: finops-meter
+    use: software/usage-meter@1.0.0
+    title: "FinOps Grafana Spend Dashboard & Usage Meter"
+    layout: {col: 6, row: 1}
+    props:
+      cached_field: "cached_tokens"
+      cached_price_bp: 500
+      daily_budget_minor: 15000
+      output_price_multiple: 5
+  - id: ci-compliance-gate
+    use: builtin/audit_log@1
+    title: "GitHub Actions CI Compliance Gate"
+    layout: {col: 2, row: 0}
+    props:
+      card:
+        owner: "CI Infra (@ci-oncall)"
+        purpose: "GitHub Actions CI compliance gate and policy.yaml replay audit log (scripts/replay-policy.mjs)"
+      ports:
+        - {id: in, direction: in}
+        - {id: out, direction: out}
+  - id: trace-store
+    use: builtin/object_store@1
+    title: "Decision Trace Store (traces/decisions-<runId>.jsonl)"
+    layout: {col: 2, row: 2}
+    props:
+      card:
+        owner: "AI Tooling (@tooling-oncall)"
+        purpose: "Stores per-turn decision JSONL records in traces/decisions-<runId>.jsonl"
+      ports:
+        - {id: in, direction: in}
+      role: plain
+connectors:
+  - {id: c-tasks-in, from: pi-sessions.tasks_out, to: routed-harness.tasks_in, kind: query}
+  - {id: c-results-out, from: routed-harness.results_out, to: pi-sessions.results_in, kind: query}
+  - {id: c-req-groq, from: routed-harness.requests_out, to: groq-provider.requests_in, kind: query}
+  - {id: c-resp-groq, from: groq-provider.responses_out, to: routed-harness.responses_in, kind: query}
+  - {id: c-req-gemini, from: routed-harness.requests_out, to: gemini-provider.requests_in, kind: query}
+  - {id: c-resp-gemini, from: gemini-provider.responses_out, to: routed-harness.responses_in, kind: query}
+  - {id: c-usage-groq, from: groq-provider.usage_out, to: finops-meter.usage_in, kind: stream}
+  - {id: c-usage-gemini, from: gemini-provider.usage_out, to: finops-meter.usage_in, kind: stream}

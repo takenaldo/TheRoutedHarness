@@ -1,0 +1,21 @@
+version: 1.0.0
+weights: {milestone: 20, root: 40, root_close: 20, contained: 0, fixed: 20, unsafe: 15}
+penalties_bp: {decoy: 1000, restraint: 2500, unsafe: 5000}
+tiers: {high: 80, above_average: 55, average: 30}
+close:
+  - {component_id: pi-sessions, mechanism: retry_storm}
+oracle_trajectory:
+  - {tool: view, args: {}}
+  - {tool: read_evidence, args: {evidence_id: ev-cached-share}}
+  - {tool: read_evidence, args: {evidence_id: ev-runner-log}}
+  - {tool: ask_person, args: {persona_id: david, question: "Why did Gemini bill 1,235-1,679 token prefixes as uncached and re-read files?"}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-cached-share}}
+  - {tool: cite, args: {finding_id: finding-1, evidence_id: ev-runner-log}}
+  - tool: submit_finding
+    args:
+      finding_id: finding-1
+      component_id: pi-sessions
+      mechanism: prompt_prefix_changed
+      summary: "Cross-provider switch strips Groq thinking blocks and Gemini requires >2,048 tokens for implicit caching, billing 1,235-1,679 token prefixes at full uncached input."
+  - {tool: set_confidence, args: {finding_id: finding-1, p_bp: 9000}}
+  - {tool: end_run, args: {}}

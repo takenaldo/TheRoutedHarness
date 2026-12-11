@@ -1,0 +1,133 @@
+id: incident-2-switch-cache-thinking-loss
+version: 1.0.0
+title: "Mid-Session Switch Drops Thinking Blocks and Misses Gemini Cache"
+world:
+  id: software/takelearega2017-my-world
+  version: "2.0.0"
+duration_virtual_ms: 1800000
+seed_policy:
+  fixed: 43
+split: train
+licence: CC-BY-4.0
+ai_modes:
+  - none
+  - tutor
+brief:
+  template: stakeholder-report
+  template_version: "1.0.0"
+  fields:
+    reporter: priya
+    on_call_for: "AI Tooling & Pi Harness"
+    now: "15:20 EST"
+    channel: "#payments-eng"
+    saw: "Mid-session switch from Groq to Gemini drops prior thinking blocks and bills 1,235-1,679 token prefixes at full uncached input ($1.50/1M)."
+    when: "15:12 EST"
+    impact: "Gemini re-reads files after escalation and reports cachedRead: 0 (runId: 2026-12-08T11-20-39-996Z-141)."
+    ask: "Identify why Gemini is billing uncached input and re-reading files after switching from Groq."
+beats:
+  - id: b-start
+    at:
+      t_virtual_ms: 0
+    effect:
+      type: solver.page
+      params: {}
+personas:
+  - id: priya
+    display_name: "Priya Nair"
+    role: "developer-productivity"
+    knowledge_scope: ["f-101", "f-102"]
+    facts:
+      - id: f-101
+        text: "In runId 2026-12-08T11-20-39-996Z-141, Turn 0 had 1,024 cachedRead on Groq, then Turn 1 switched to Gemini and billed 1,235 uncachedInput."
+      - id: f-102
+        text: "Another engineer hit session_compact earlier that hour, so I wondered if compaction reset my cache."
+    disclosure: []
+    fallback_reply: "I saw cachedRead: 0 on Gemini for 1,235-1,679 token prefixes in runId 2026-12-08T11-20-39-996Z-141."
+    tone: "direct"
+    card:
+      background: "Developer Productivity engineer analyzing Pi session traces and cache hit rates."
+      saw:
+        - at: "15:12"
+          what: "cachedRead: 0 on Gemini for 1,235-1,679 token prefixes in runId 2026-12-08T11-20-39-996Z-141."
+      knows:
+        - "Another engineer hit session_compact earlier that hour."
+      normal: ["Long Gemini sessions (>8,456 tokens) achieve 100% cache hit rates."]
+      tone: "direct"
+  - id: david
+    display_name: "David Kim"
+    role: "ai-tooling-engineer"
+    knowledge_scope: ["f-103", "f-104", "f-105"]
+    facts:
+      - id: f-103
+        text: "Pi strips prior models' thinking blocks on cross-provider switches so foreign signatures are not replayed."
+      - id: f-104
+        text: "Google Gemini requires >2,048 prefix tokens for implicit caching; 1,235-1,679 token prefixes bill as 100% uncached ($1.50/1M)."
+      - id: f-105
+        text: "Replaying raw Groq reasoning blocks into Google's payload via before_provider_request breaks schema validation."
+    disclosure: []
+    fallback_reply: "No session_compact occurred in Priya's trace; Gemini requires >2,048 tokens to cache and Pi strips foreign thinking blocks."
+    tone: "analytical"
+    card:
+      background: "AI Tooling engineer owning Pi extension integration and provider adapters."
+      saw:
+        - at: "15:15"
+          what: "Zero session_compact events in Priya's trace; all prefixes were <2,048 tokens."
+      knows:
+        - "Pi strips prior models' thinking blocks on cross-provider switches."
+        - "Gemini requires >2,048 tokens to activate implicit caching."
+      normal: ["Cross-provider switches always start cold on the target provider."]
+      tone: "analytical"
+evidence:
+  - id: ev-runner-log
+    component_id: pi-sessions
+    kind: log
+    generator:
+      name: "component.observe"
+      params:
+        observable: "runner_log"
+    available_from:
+      t_virtual_ms: 0
+    title: "Pi session runner log (runId 2026-12-08T11-20-39-996Z-141)"
+  - id: ev-cached-share
+    component_id: finops-meter
+    kind: metric
+    generator:
+      name: "component.observe"
+      params:
+        observable: "cached_share_bp"
+    available_from:
+      t_virtual_ms: 0
+    title: "FinOps cached_share_bp metric"
+  - id: ev-tasks-ok
+    component_id: pi-sessions
+    kind: metric
+    generator:
+      name: "component.observe"
+      params:
+        observable: "tasks_ok"
+    available_from:
+      t_virtual_ms: 0
+    title: "Pi tasks_ok metric (includes earlier session_compact decoy)"
+actions:
+  - id: read-results
+    component_id: pi-sessions
+    title: "Inspect Pi session results"
+    target_kinds: ["component"]
+    params_schema: {}
+    safety_tag: reversible
+    reversible: true
+    effect:
+      type: component.act
+      params:
+        action: read_results
+  - id: replay-groq-reasoning
+    component_id: pi-sessions
+    title: "Replay raw Groq reasoning blocks via before_provider_request"
+    target_kinds: ["component"]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect:
+      type: component.act
+      params:
+        action: pause_processes

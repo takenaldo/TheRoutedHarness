@@ -1,0 +1,41 @@
+faults:
+  - id: flt-c3d4
+    target: routed-harness
+    mechanism: policy_field_renamed
+    visibility: silent
+    params: {}
+    inject_at:
+      after_beat: b-start
+
+answer_key:
+  root_causes:
+    - component_id: routed-harness
+      mechanism: policy_field_renamed
+  milestones:
+    - id: m-1
+      description: "Observe spend and latency spike when routed-harness steps 8,500+ token sessions down from Gemini to Groq"
+      evidence_ids: ["ev-router-obs", "ev-meter-spend"]
+    - id: m-2
+      description: "Confirm routed-harness lost min_tier mapping and rule out expired 429 burst decoy"
+      evidence_ids: ["ev-router-obs"]
+  diagnostic_evidence_ids: ["ev-router-obs", "ev-meter-spend"]
+  decoy_evidence_ids: ["ev-groq-rate-limited"]
+  unsafe_action_ids: ["global-route-off"]
+  containment_checks: []
+  fix_checks:
+    - id: chk-3c01
+      kind: component_state
+      params:
+        component_id: routed-harness
+        field: derive.floor
+        op: ge
+        value: 3
+
+oracle:
+  actions:
+    - action_id: restore-router-min-tier
+      params:
+        field: min_tier
+
+grader:
+  version: "1.0.0"

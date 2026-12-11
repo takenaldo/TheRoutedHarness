@@ -1,0 +1,139 @@
+{
+    "schema_version": 1,
+    "id": "c524501a-cf8b-42c9-982a-58d74a9f974f",
+    "task_name": "swe-rebench/copier-org__copier-2646",
+    "trial_name": "copier-org__copier-2646__vA4LfP5",
+    "trial_uri": "file:///home/takele/workspace/trial/agentic/TRP2/week1/TheRoutedHarness/runs/A/2026-12-12__00-10-59/copier-org__copier-2646__vA4LfP5",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "copier-org__copier-2646",
+        "ref": "latest"
+    },
+    "source": null,
+    "task_checksum": "4bee14f80da5327e02eb8c2d20117510127b29725a52c2972518605e9b3b0cdb",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/copier-org__copier-2646",
+            "ref": "latest",
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "copier-org__copier-2646__vA4LfP5",
+        "trials_dir": "runs/A/2026-12-12__00-10-59",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "harbor_adapter:PiRoutedAgent",
+            "import_path": null,
+            "model_name": "google/gemini-4-hydrogen",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "394c7d40-4b25-4a56-9c09-43d3fe732e7c",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi-routed",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "google/gemini-4-hydrogen",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 1725,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 41,
+        "cost_usd": 0.002895,
+        "model_usage": {
+            "google/gemini-4-hydrogen": {
+                "n_input_tokens": 1725,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 41,
+                "cost_usd": 0.002895
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-11T21:11:04.156952Z",
+    "finished_at": "2026-12-11T21:12:27.851730Z",
+    "environment_setup": {
+        "started_at": "2026-12-11T21:11:04.178642Z",
+        "finished_at": "2026-12-11T21:11:12.012154Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-11T21:11:12.012200Z",
+        "finished_at": "2026-12-11T21:12:05.463211Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-11T21:12:05.463805Z",
+        "finished_at": "2026-12-11T21:12:11.677874Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-11T21:12:12.282412Z",
+        "finished_at": "2026-12-11T21:12:17.003927Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

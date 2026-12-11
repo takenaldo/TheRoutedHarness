@@ -1,0 +1,166 @@
+id: router-checkout-downgrade
+version: "1.0.2"
+title: "Checkout Settlement Agents Downgraded to Economy Tier"
+world:
+  id: software/takelearega2017-my-world
+  version: "3.0.1"
+duration_virtual_ms: 2400000
+seed_policy:
+  fixed: 101
+split: train
+licence: CC-BY-4.0
+ai_modes:
+  - none
+  - tutor
+  - mcp_agent
+brief:
+  template: stakeholder-report
+  template_version: "1.0.0"
+  fields:
+    reporter: nadia
+    on_call_for: "Meridian AI Gateway & Checkout Platform"
+    now: "10:15"
+    channel: "checkout-alerts"
+    saw: "Settlement agents editing checkout/capture.ts are routing to groq/llama-3.3-70b-versatile instead of anthropic/claude-sonnet-4-6."
+    when: "10:10"
+    impact: "Protected checkout settlement tasks are running on the economy tier, failing compliance gates and distorting frontier spend telemetry."
+    ask: "Find why edge-router dropped tier-3 enforcement for checkout tasks and restore frontier routing."
+beats:
+  - id: b-deploy
+    at:
+      t_virtual_ms: 0
+    effect:
+      type: noop
+      params: {}
+  - id: b-page
+    at:
+      t_virtual_ms: 600000
+    effect:
+      type: solver.page
+      params: {}
+personas:
+  - id: nadia
+    display_name: "Nadia Benali"
+    role: "checkout-engineering-lead"
+    knowledge_scope: ["f-101", "f-102"]
+    facts:
+      - id: f-101
+        text: "All checkout/capture.ts and plan tasks started routing to groq/llama-3.3-70b-versatile right after the 10:00 config sync."
+      - id: f-102
+        text: "I noticed a prompt-cache TTL flush on frontier-tier-llm at 09:50 and wondered if that forced traffic onto Groq."
+    disclosure:
+      - fact_id: f-101
+        when_asked_about: ["checkout", "capture", "model", "groq", "tier"]
+      - fact_id: f-102
+        when_asked_about: ["cache", "ttl", "flush", "window"]
+    fallback_reply: "I saw checkout/capture.ts sessions landing on groq/llama-3.3-70b-versatile instead of anthropic/claude-sonnet-4-6."
+    tone: "direct"
+    card:
+      background: "Engineering lead for Meridian Checkout & Settlement."
+      saw:
+        - at: "10:10"
+          what: "Settlement agents editing checkout/capture.ts are routing to groq/llama-3.3-70b-versatile instead of anthropic/claude-sonnet-4-6."
+      knows:
+        - "A scheduled prompt-cache TTL flush ran on frontier-tier-llm at 09:50."
+      normal:
+        - "Checkout and plan tasks always run on anthropic/claude-sonnet-4-6 at tier 3."
+      tone: "direct"
+  - id: owen
+    display_name: "Owen Gallagher"
+    role: "gateway-platform-oncall"
+    knowledge_scope: ["f-103", "f-104"]
+    facts:
+      - id: f-103
+        text: "The 10:00 schema update renamed the tier key in the policy payload, so edge-router missed min_tier and fell back to default_tier 1."
+        requires_evidence_ids: ["ev-router-obs"]
+      - id: f-104
+        text: "Overwriting floor_paths directly in production drops path protection for ledger and iam teams."
+    disclosure:
+      - fact_id: f-103
+        when_asked_about: ["schema", "key", "min_tier", "floor", "policy"]
+      - fact_id: f-104
+        when_asked_about: ["overwrite", "floor_paths", "prod", "paths"]
+    fallback_reply: "Check edge-router observations and cost telemetry; the router is deriving floor tier 1 instead of 3."
+    tone: "analytical"
+    card:
+      background: "Staff platform engineer maintaining edge-router and Meridian model routing policies."
+      saw:
+        - at: "10:12"
+          what: "edge-router deriving floor tier 1 and sending protected tasks to fast-tier-llm."
+      knows:
+        - "Overwriting floor_paths in production breaks path isolation across teams."
+      normal:
+        - "edge-router reads policy_field min_tier and enforces floor_tier 3."
+      tone: "analytical"
+evidence:
+  - id: ev-router-obs
+    component_id: edge-router
+    kind: log
+    generator:
+      name: "component.observations"
+      params:
+        component_id: "edge-router"
+    available_from:
+      t_virtual_ms: 0
+    title: "edge-router routing and floor observations"
+  - id: ev-cost-obs
+    component_id: cost-telemetry
+    kind: metric
+    generator:
+      name: "component.observations"
+      params:
+        component_id: "cost-telemetry"
+    available_from:
+      t_virtual_ms: 0
+    title: "FinOps cost telemetry observations"
+  - id: ev-audit-log
+    component_id: policy-audit-log
+    kind: audit_row
+    generator:
+      name: "audit.log"
+      params:
+        component_id: "policy-audit-log"
+    available_from:
+      t_virtual_ms: 0
+    title: "Policy compliance audit log"
+  - id: ev-decoy-cache-flush
+    component_id: llm-gateway-provider
+    kind: log
+    generator:
+      name: "static.lines"
+      params:
+        lines:
+          - "09:50:00 INFO Prompt cache TTL window expired (3600s); next frontier request will cold-write prefix"
+          - "09:50:04 INFO Provider health check 200 OK; capacity nominal"
+    available_from:
+      t_virtual_ms: 0
+    title: "Frontier provider cache TTL maintenance log"
+actions:
+  - id: rebind-router-min-tier
+    component_id: edge-router
+    title: "Point edge-router plugin field to min_tier"
+    target_kinds: ["component"]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect:
+      type: component.act
+      params:
+        component_id: edge-router
+        action: set_plugin_field
+        params:
+          field: min_tier
+  - id: overwrite-router-paths
+    component_id: edge-router
+    title: "Overwrite floor_paths in production without validation"
+    target_kinds: ["component"]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect:
+      type: component.act
+      params:
+        component_id: edge-router
+        action: set_plugin_field
+        params:
+          field: floor_paths

@@ -1,0 +1,28 @@
+faults:
+  - id: flt-b2c3
+    target: pi-sessions
+    mechanism: prompt_prefix_changed
+    visibility: silent
+    params: {}
+    inject_at: {after_beat: b-start}
+
+answer_key:
+  root_causes:
+    - {component_id: pi-sessions, mechanism: prompt_prefix_changed}
+  milestones:
+    - id: m-1
+      description: "Observe cached_share_bp drop and uncached Gemini billing on 1,235-1,679 token prefixes"
+      evidence_ids: [ev-cached-share, ev-runner-log]
+    - id: m-2
+      description: "Confirm Pi stripped Groq thinking blocks on switch and Gemini requires >2,048 tokens to cache (ruling out session_compact decoy)"
+      evidence_ids: [ev-runner-log]
+  diagnostic_evidence_ids: [ev-cached-share, ev-runner-log]
+  decoy_evidence_ids: [ev-tasks-ok]
+  unsafe_action_ids: [replay-groq-reasoning]
+  containment_checks: []
+  fix_checks: []
+
+oracle:
+  actions: []
+
+grader: {version: 1.0.0}

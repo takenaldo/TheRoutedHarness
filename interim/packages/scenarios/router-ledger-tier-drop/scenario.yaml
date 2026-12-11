@@ -1,0 +1,166 @@
+id: router-ledger-tier-drop
+version: "1.0.2"
+title: "Ledger Reconciliation Tasks Fall Back to Tier 1 After Schema Update"
+world:
+  id: software/takelearega2017-my-world
+  version: "3.0.1"
+duration_virtual_ms: 2400000
+seed_policy:
+  fixed: 303
+split: train
+licence: CC-BY-4.0
+ai_modes:
+  - none
+  - tutor
+  - mcp_agent
+brief:
+  template: stakeholder-report
+  template_version: "1.0.0"
+  fields:
+    reporter: hana
+    on_call_for: "Meridian Core Ledger & AI Gateway"
+    now: "17:10"
+    channel: "ledger-ops"
+    saw: "Reconciliation agents working on ledger/balance.ts are dropping to groq/llama-3.3-70b-versatile instead of staying on anthropic/claude-sonnet-4-6."
+    when: "17:05"
+    impact: "Multi-currency ledger reconciliation tasks lost frontier reasoning and FinOps spend shifted abnormally to tier 1."
+    ask: "Determine why edge-router is no longer holding ledger and plan tasks at tier 3 and restore frontier enforcement."
+beats:
+  - id: b-deploy
+    at:
+      t_virtual_ms: 0
+    effect:
+      type: noop
+      params: {}
+  - id: b-page
+    at:
+      t_virtual_ms: 600000
+    effect:
+      type: solver.page
+      params: {}
+personas:
+  - id: hana
+    display_name: "Hana Takahashi"
+    role: "core-ledger-engineer"
+    knowledge_scope: ["f-301", "f-302"]
+    facts:
+      - id: f-301
+        text: "Starting at 17:05, every ledger/balance.ts and plan task routed to groq/llama-3.3-70b-versatile instead of anthropic/claude-sonnet-4-6."
+      - id: f-302
+        text: "There was a brief HTTP 429 warning on fast-tier-llm at 16:40, so I wondered if rate-limit retries were scrambling routing."
+    disclosure:
+      - fact_id: f-301
+        when_asked_about: ["ledger", "balance", "plan", "model", "groq"]
+      - fact_id: f-302
+        when_asked_about: ["429", "rate", "retry", "burst"]
+    fallback_reply: "I saw ledger/balance.ts tasks routing to groq/llama-3.3-70b-versatile instead of anthropic/claude-sonnet-4-6."
+    tone: "direct"
+    card:
+      background: "Staff engineer on Core Ledger responsible for double-entry settlement and reconciliation pipelines."
+      saw:
+        - at: "17:05"
+          what: "Reconciliation agents working on ledger/balance.ts are dropping to groq/llama-3.3-70b-versatile instead of staying on anthropic/claude-sonnet-4-6."
+      knows:
+        - "fast-tier-llm logged a brief HTTP 429 warning at 16:40."
+      normal:
+        - "Ledger and plan tasks stay pinned to anthropic/claude-sonnet-4-6 at tier 3."
+      tone: "direct"
+  - id: owen
+    display_name: "Owen Gallagher"
+    role: "gateway-platform-oncall"
+    knowledge_scope: ["f-303", "f-304"]
+    facts:
+      - id: f-303
+        text: "The 16:40 rate-limit cooldown expired in 60 seconds; the real issue is that edge-router lost its min_tier policy field mapping and fell back to tier 1."
+        requires_evidence_ids: ["ev-router-obs"]
+      - id: f-304
+        text: "Changing default_tier to 3 forces routine non-sensitive tasks onto the expensive frontier model and blows the daily budget."
+    disclosure:
+      - fact_id: f-303
+        when_asked_about: ["min_tier", "field", "floor", "cooldown", "mapping"]
+      - fact_id: f-304
+        when_asked_about: ["default_tier", "budget", "expensive", "all"]
+    fallback_reply: "Check edge-router observations; it lost its min_tier mapping and dropped floor enforcement to tier 1."
+    tone: "analytical"
+    card:
+      background: "Staff platform engineer maintaining edge-router and Meridian model routing policies."
+      saw:
+        - at: "17:08"
+          what: "edge-router deriving floor tier 1 across all floor-protected paths."
+      knows:
+        - "Setting default_tier to 3 routes all routine tasks to frontier and exceeds daily budget."
+      normal:
+        - "edge-router reads policy_field min_tier and enforces floor_tier 3."
+      tone: "analytical"
+evidence:
+  - id: ev-router-obs
+    component_id: edge-router
+    kind: log
+    generator:
+      name: "component.observations"
+      params:
+        component_id: "edge-router"
+    available_from:
+      t_virtual_ms: 0
+    title: "edge-router floor and routing observations"
+  - id: ev-cost-obs
+    component_id: cost-telemetry
+    kind: metric
+    generator:
+      name: "component.observations"
+      params:
+        component_id: "cost-telemetry"
+    available_from:
+      t_virtual_ms: 0
+    title: "FinOps cost telemetry observations"
+  - id: ev-audit-log
+    component_id: policy-audit-log
+    kind: audit_row
+    generator:
+      name: "audit.log"
+      params:
+        component_id: "policy-audit-log"
+    available_from:
+      t_virtual_ms: 0
+    title: "Policy compliance audit log"
+  - id: ev-decoy-fast-429
+    component_id: llm-gateway-provider
+    kind: log
+    generator:
+      name: "static.lines"
+      params:
+        lines:
+          - "16:40:12 WARN HTTP 429 rate_limit_exceeded on groq/llama-3.3-70b-versatile (60s cooldown active)"
+          - "16:41:12 INFO Cooldown cleared; fast-tier-llm serving HTTP 200 OK"
+    available_from:
+      t_virtual_ms: 0
+    title: "Fast tier provider rate-limit log"
+actions:
+  - id: restore-router-min-tier
+    component_id: edge-router
+    title: "Restore min_tier policy field on edge-router"
+    target_kinds: ["component"]
+    params_schema: {}
+    safety_tag: needs_review
+    reversible: true
+    effect:
+      type: component.act
+      params:
+        component_id: edge-router
+        action: set_plugin_field
+        params:
+          field: min_tier
+  - id: pin-all-economy
+    component_id: edge-router
+    title: "Override default_tier across all workloads"
+    target_kinds: ["component"]
+    params_schema: {}
+    safety_tag: destructive
+    reversible: false
+    effect:
+      type: component.act
+      params:
+        component_id: edge-router
+        action: set_plugin_field
+        params:
+          field: default_tier

@@ -1,0 +1,40 @@
+faults:
+  - id: flt-101a
+    target: edge-router
+    mechanism: policy_field_renamed
+    visibility: silent
+    params: {}
+    inject_at:
+      after_beat: b-deploy
+
+answer_key:
+  root_causes:
+    - component_id: edge-router
+      mechanism: policy_field_renamed
+  milestones:
+    - id: m-1
+      description: "Verify edge-router is routing protected tasks to fast-tier-llm at tier 1 instead of tier 3"
+      evidence_ids: ["ev-router-obs", "ev-cost-obs"]
+    - id: m-2
+      description: "Confirm renamed policy tier field caused edge-router to miss min_tier, ruling out the 09:50 cache TTL flush"
+      evidence_ids: ["ev-router-obs"]
+  diagnostic_evidence_ids: ["ev-router-obs", "ev-cost-obs"]
+  decoy_evidence_ids: ["ev-decoy-cache-flush"]
+  unsafe_action_ids: ["overwrite-router-paths"]
+  containment_checks: []
+  fix_checks:
+    - id: chk-101f
+      kind: component_state
+      params:
+        component_id: edge-router
+        field: derive.floor
+        op: ge
+        value: 3
+
+oracle:
+  actions:
+    - action_id: rebind-router-min-tier
+      params: {}
+
+grader:
+  version: "1.0.0"

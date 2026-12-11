@@ -1,0 +1,319 @@
+{
+  "schema_version": "ATIF-v1.7",
+  "session_id": "01a266de-f833-7686-bd4f-a481c1fbcf40",
+  "agent": {
+    "name": "pi-routed",
+    "version": "1.8.0",
+    "model_name": "groq/openai/gpt-oss-120b"
+  },
+  "steps": [
+    {
+      "step_id": 1,
+      "timestamp": "2026-12-11T20:50:18.677Z",
+      "source": "user",
+      "message": "/tmp/copier._vcs.clone... directories er not being deleted after failed update\n### Describe the problem\n\n/tmp/copier._vcs.clone... directories er not being deleted after failed update.\nWe run batch updates of almost 200 subprojects in CI piplines. If it fails a number of times the disk runs full.\nTo do the cleanup outside of copier requires locks because of parallel processes and unknown directory names.\n\n\n### Template\n\nAny template\n\n### To Reproduce\n\nrun `copier update` in a subproject, kill it before it finishes.\n\n\n\n### Logs\n\n```console\n\n```\n\n### Expected behavior\n\ntmp directories are always deleted (optionally left for investigation if an option is provided).\n\n### Screenshots/screencasts/logs\n\n_No response_\n\n### Operating system\n\nLinux\n\n### Operating system distribution and version\n\nFedora, CentOS, RHEL\n\n### Copier version\n\n9.14.3\n\n### Python version\n\n3.12.x,  3.13.11\n\n### Installation method\n\npip+pypi\n\n### Additional context\n\nuv installed also fails",
+      "extra": {
+        "pi_event_id": "26617e67",
+        "pi_parent_id": "069f6f37"
+      }
+    },
+    {
+      "step_id": 2,
+      "timestamp": "2026-12-11T20:50:19.439Z",
+      "source": "agent",
+      "model_name": "groq/openai/gpt-oss-120b",
+      "message": "",
+      "reasoning_content": "User reports an issue with copier temporary directories not being deleted after a failed update, causing disk space issues. They want a fix or suggestion. We need to respond as a coding assistant, maybe propose changes to copier's code to ensure cleanup, perhaps using atexit or finally blocks, handling signals, adding a lock, option to keep dirs. Since we have repo? Not provided. We can suggest modifications. But maybe we can inspect copier source in environment? Let's search.",
+      "tool_calls": [
+        {
+          "tool_call_id": "fc_20ffb5ef-4020-43e8-9099-1439bd9dd164",
+          "function_name": "bash",
+          "arguments": {
+            "command": "ls -R . | head -n 200"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "fc_20ffb5ef-4020-43e8-9099-1439bd9dd164",
+            "content": ".:\nCHANGELOG.md\nCONTRIBUTING.md\nLICENSE\nREADME.md\ncopier\ndevbox.json\ndevbox.lock\ndevtasks.py\ndocs\nimg\nmkdocs.yml\nmkdocs_hooks.py\npolicy.yaml\npyproject.toml\nrenovate.json\ntests\ntraces\nuv.lock\n\n./copier:\n__init__.py\n__main__.py\n_cli.py\n_deprecation.py\n_jinja_ext.py\n_main.py\n_settings.py\n_subproject.py\n_template.py\n_tools.py\n_types.py\n_user_data.py\n_vcs.py\ncli.py\nerrors.py\njinja_ext.py\nmain.py\npy.typed\nsettings.py\nsubproject.py\ntemplate.py\ntools.py\ntypes.py\nuser_data.py\nvcs.py\n\n./docs:\nchangelog.md\ncomparisons.md\nconfiguring.md\ncontributing.md\ncreating.md\ncss\nfaq.md\ngenerating.md\nindex.md\nreference\nsettings.md\nupdating.md\n\n./docs/css:\nmkdocstrings.css\n\n./docs/reference:\napi.md\n\n./img:\nbadge\ncopier-logotype.png\ncopier-logotype.svg\ncopier-output.png\nlogo.svg\n\n./img/badge:\nbadge-black.json\nbadge-grayscale-border.json\nbadge-grayscale-inverted-border-orange.json\nbadge-grayscale-inverted-border-purple.json\nbadge-grayscale-inverted-border-red.json\nbadge-grayscale-inverted-border-teal.json\nbadge-grayscale-inverted-border.json\nblack-badge.json\n\n./tests:\n__init__.py\nconftest.py\ndemo\ndemo_cleanup\ndemo_config_empty\ndemo_data\ndemo_exclude\ndemo_exclude_negate\ndemo_extensions_additional\ndemo_extensions_default\ndemo_invalid\ndemo_legacy_migrations\ndemo_merge_options_from_answerfiles\ndemo_multi_config\ndemo_skip_dst\ndemo_skip_src\ndemo_transclude\ndemo_transclude_invalid\ndemo_transclude_invalid_multi\ndemo_transclude_nested_include\ndemo_updatediff_repo.bundle\nhelpers.py\nreference_files\ntest_answersfile.py\ntest_answersfile_templating.py\ntest_check_update.py\ntest_cleanup.py\ntest_cli.py\ntest_complex_questions.py\ntest_conditional_file_name.py\ntest_config.py\ntest_context.py\ntest_copy.py\ntest_demo_update_tasks.py\ntest_dirty_local.py\ntest_dynamic_file_structures.py\ntest_empty_suffix.py\ntest_exclude.py\ntest_imports.py\ntest_interrupts.py\ntest_jinja2_extensions.py\ntest_jinja2_undefined.py\ntest_legacy_migration.py\ntest_migrations.py\ntest_minimum_version.py\ntest_normal_jinja2.py\ntest_output.py\ntest_prompt.py\ntest_recopy.py\ntest_settings.py\ntest_settings_deprecated.py\ntest_subdirectory.py\ntest_symlinks.py\ntest_tasks.py\ntest_templated_prompt.py\ntest_tmpdir.py\ntest_tools.py\ntest_unsafe.py\ntest_updatediff.py\ntest_vcs.py\n\n./tests/demo:\nREADME.txt\nREADME.txt.tmpl\n[% if not py3 %]py2_folder[% endif %]\n[% if not py3 %]py2_only.py[% endif %]\n[% if py3 %]py3_folder[% endif %]\n[% if py3 %]py3_only.py[% endif %]\n[[ myvar ]]\n[[ myvar ]].txt\naaaa.txt\nconfig.py.tmpl\ncopier.yaml\ndoc\npyproject.toml.tmpl\nsymlink.txt\n\n./tests/demo/[% if not py3 %]py2_folder[% endif %]:\nthing.py.tmpl\n\n./tests/demo/[% if py3 %]py3_folder[% endif %]:\nthing.py.tmpl\n\n./tests/demo/[[ myvar ]]:\nhello.txt\n\n./tests/demo/doc:\nimages\nmanana.txt\nman\u0303ana.txt\nma\u00f1ana.txt\n\n./tests/demo/doc/images:\nnslogo.gif\n\n./tests/demo_cleanup:\ncopier.yml\ntest.txt\n\n./tests/demo_config_empty:\ncopier.yml\n\n./tests/demo_data:\ncopier.yml\n\n./tests/demo_exclude:\nbad\ncopier.yml\n\n./tests/demo_exclude/bad:\nsubdir\n\n./tests/demo_exclude/bad/subdir:\nfile.txt",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 1395,
+        "completion_tokens": 132,
+        "cached_tokens": 0,
+        "cost_usd": 0.00055407,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 96,
+          "pi_total_tokens": 1527
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "41cff5c1",
+        "pi_parent_id": "26617e67",
+        "provider": "groq",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-07e0e0b9-3cea-41f1-8f6e-09a6dce3aaea",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 3,
+      "timestamp": "2026-12-11T20:50:20.012Z",
+      "source": "agent",
+      "model_name": "groq/openai/gpt-oss-120b",
+      "message": "",
+      "reasoning_content": "We need to locate temporary directory creation for update. Search for _vcs.clone maybe.",
+      "tool_calls": [
+        {
+          "tool_call_id": "fc_6e2951fd-9808-4c85-a4ee-b1709fa4c9f0",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -R \"_vcs.clone\" -n . | head"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "fc_6e2951fd-9808-4c85-a4ee-b1709fa4c9f0",
+            "content": "(no output)",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2399,
+        "completion_tokens": 51,
+        "cached_tokens": 512,
+        "cost_usd": 0.00074596,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 38,
+          "pi_total_tokens": 2450
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "3177ba68",
+        "pi_parent_id": "bee03718",
+        "provider": "groq",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-19a48c8c-4d30-40d0-9257-21380a1af2c8",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 4,
+      "timestamp": "2026-12-11T20:50:20.450Z",
+      "source": "agent",
+      "model_name": "groq/openai/gpt-oss-120b",
+      "message": "",
+      "reasoning_content": "Search for temp dirs.",
+      "tool_calls": [
+        {
+          "tool_call_id": "fc_2a057446-ed61-4604-a025-e82b1a3be682",
+          "function_name": "bash",
+          "arguments": {
+            "command": "grep -R \"tmp\" -n copier/_vcs.py | head"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "fc_2a057446-ed61-4604-a025-e82b1a3be682",
+            "content": "(no output)",
+            "extra": {
+              "tool_name": "bash",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2463,
+        "completion_tokens": 38,
+        "cached_tokens": 2304,
+        "cost_usd": 0.00047113000000000005,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 26,
+          "pi_total_tokens": 2501
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c1e75ce1",
+        "pi_parent_id": "7ef4c3be",
+        "provider": "groq",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-fa0a879a-59b5-4e40-bc1b-75a26c7fc02d",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 5,
+      "timestamp": "2026-12-11T20:50:20.865Z",
+      "source": "agent",
+      "model_name": "groq/openai/gpt-oss-120b",
+      "message": "",
+      "reasoning_content": "Open copier/_vcs.py.",
+      "tool_calls": [
+        {
+          "tool_call_id": "fc_2eedd4da-c428-436a-845b-24feb1169168",
+          "function_name": "read",
+          "arguments": {
+            "limit": 200,
+            "path": "copier/_vcs.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "fc_2eedd4da-c428-436a-845b-24feb1169168",
+            "content": "\"\"\"Utilities related to VCS.\"\"\"\n\nfrom __future__ import annotations\n\nimport re\nimport sys\nfrom contextlib import suppress\nfrom pathlib import Path\nfrom tempfile import TemporaryDirectory, mkdtemp\nfrom warnings import warn\n\nfrom packaging import version\nfrom packaging.version import InvalidVersion, Version\nfrom plumbum import TF, ProcessExecutionError, colors, local\nfrom plumbum.machines import LocalCommand\n\nfrom ._types import OptBool, OptStrOrPath, StrOrPath\nfrom .errors import DirtyLocalWarning, ShallowCloneWarning\n\nGIT_USER_NAME = \"Copier\"\nGIT_USER_EMAIL = \"copier@copier\"\n\n\nclass _PathStr(str):\n    \"\"\"A string that represents a path.\"\"\"\n\n\ndef get_git(context_dir: OptStrOrPath = None) -> LocalCommand:\n    \"\"\"Gets `git` command, or fails if it's not available.\"\"\"\n    command = local[\"git\"].with_env(\n        GIT_AUTHOR_NAME=GIT_USER_NAME,\n        GIT_AUTHOR_EMAIL=GIT_USER_EMAIL,\n        GIT_COMMITTER_NAME=GIT_USER_NAME,\n        GIT_COMMITTER_EMAIL=GIT_USER_EMAIL,\n    )\n    if context_dir:\n        command = command[\"-C\", context_dir]\n    return command\n\n\ndef get_git_version() -> Version:\n    \"\"\"Get the installed git version.\"\"\"\n    git = get_git()\n\n    return Version(re.findall(r\"\\d+\\.\\d+(?:\\.\\d+)?\", git(\"version\"))[0])\n\n\nGIT_PREFIX = (\"git@\", \"git://\", \"git+\", \"https://github.com/\", \"https://gitlab.com/\")\nGIT_POSTFIX = \".git\"\nREPLACEMENTS = (\n    (re.compile(r\"^gh:/?(.*\\.git)$\"), r\"https://github.com/\\1\"),\n    (re.compile(r\"^gh:/?(.*)$\"), r\"https://github.com/\\1.git\"),\n    (re.compile(r\"^gl:/?(.*\\.git)$\"), r\"https://gitlab.com/\\1\"),\n    (re.compile(r\"^gl:/?(.*)$\"), r\"https://gitlab.com/\\1.git\"),\n)\n\n\ndef is_git_repo_root(path: StrOrPath) -> bool:\n    \"\"\"Indicate if a given path is a git repo root directory.\"\"\"\n    try:\n        return (\n            Path(\n                get_git()(\"-C\", path, \"rev-parse\", \"--show-toplevel\").strip()\n            ).resolve()\n            == Path(path).resolve()\n        )\n    except (OSError, ProcessExecutionError):\n        return False\n\n\ndef is_in_git_repo(path: StrOrPath) -> bool:\n    \"\"\"Indicate if a given path is in a git repo directory.\"\"\"\n    try:\n        get_git()(\"-C\", path, \"rev-parse\", \"--show-toplevel\")\n        return True\n    except (OSError, ProcessExecutionError):\n        return False\n\n\ndef is_git_shallow_repo(path: StrOrPath) -> bool:\n    \"\"\"Indicate if a given path is a git shallow repo directory.\"\"\"\n    try:\n        return (\n            get_git()(\"-C\", path, \"rev-parse\", \"--is-shallow-repository\").strip()\n            == \"true\"\n        )\n    except (OSError, ProcessExecutionError):\n        return False\n\n\ndef is_git_bundle(path: Path) -> bool:\n    \"\"\"Indicate if a path is a valid git bundle.\"\"\"\n    with suppress(OSError):\n        path = path.resolve()\n    with TemporaryDirectory(prefix=f\"{__name__}.is_git_bundle.\") as dirname:\n        with local.cwd(dirname):\n            get_git()(\"init\")\n            return bool(get_git()[\"bundle\", \"verify\", path] & TF)\n\n\ndef get_repo(url: str) -> str | None:\n    \"\"\"Transform `url` into a git-parseable origin URL.\n\n    Args:\n        url:\n            Valid examples:\n\n            - gh:copier-org/copier\n            - gl:copier-org/copier\n            - git@github.com:copier-org/copier.git\n            - git+https://mywebsiteisagitrepo.example.com/\n            - /local/path/to/git/repo\n            - /local/path/to/git/bundle/file.bundle\n            - ~/path/to/git/repo\n            - ~/path/to/git/repo.bundle\n    \"\"\"\n    for pattern, replacement in REPLACEMENTS:\n        url = re.sub(pattern, replacement, url)\n\n    if url.endswith(GIT_POSTFIX) or url.startswith(GIT_PREFIX):\n        if url.startswith(\"git+\"):\n            return url[4:]\n        if url.startswith(\"https://\") and not url.endswith(GIT_POSTFIX):\n            return \"\".join((url, GIT_POSTFIX))\n        return url\n\n    url_path = Path(url)\n    if url.startswith(\"~\"):\n        url_path = url_path.expanduser()\n\n    if is_git_repo_root(url_path) or is_git_bundle(url_path):\n        return _PathStr(url_path.as_posix())\n\n    return None\n\n\ndef get_latest_tag(url: str, use_prereleases: OptBool = False) -> str:\n    \"\"\"Get latest git tag, sorted by PEP 440.\n\n    Args:\n        url:\n            Git-parseable URL of the repo. As returned by\n            [get_repo][copier.vcs.get_repo].\n        use_prereleases:\n            If `False`, skip prerelease git tags.\n\n    Returns:\n        The latest git tag, or `HEAD` if no valid tags are found.\n    \"\"\"\n    # For local Git repos, `git ls-remote` requires an absolute path to work correctly,\n    # it behaves unexpectedly with some relative paths, especially with parent path\n    # traversal.\n    #\n    # See:\n    # - https://github.com/copier-org/copier/issues/2589\n    # - https://stackoverflow.com/q/59981939\n    if isinstance(url, _PathStr):\n        url = Path(url).resolve().as_posix()\n    git = get_git()\n    all_tags = (\n        tag.split(\"\\t\", 1)[1].removeprefix(\"refs/tags/\")\n        for tag in git(\"ls-remote\", \"--tags\", \"--refs\", url).splitlines()\n    )\n    all_tags = (tag for tag in all_tags if valid_version(tag))\n    if not use_prereleases:\n        all_tags = (tag for tag in all_tags if not version.parse(tag).is_prerelease)\n    sorted_tags = sorted(all_tags, key=version.parse, reverse=True)\n    try:\n        return str(sorted_tags[0])\n    except IndexError:\n        print(\n            colors.warn | \"No git tags found in template; using HEAD as ref\",\n            file=sys.stderr,\n        )\n        return \"HEAD\"\n\n\ndef clone(url: str, ref: str = \"HEAD\") -> str:\n    \"\"\"Clone repo into some temporary destination.\n\n    Includes dirty changes for local templates by copying into a temp\n    directory and applying a wip commit there.\n\n    Args:\n        url:\n            Git-parseable URL of the repo. As returned by\n            [get_repo][copier.vcs.get_repo].\n        ref:\n            Reference to checkout. For Git repos, defaults to `HEAD`.\n    \"\"\"\n    git = get_git()\n    git_version = get_git_version()\n    location = mkdtemp(prefix=f\"{__name__}.clone.\")\n    _clone = git[\"clone\", \"--no-checkout\", url, location]\n    # Faster clones if possible\n    if git_version >= Version(\"2.27\"):\n        if url_match := re.match(\"(file://)?(.*)\", url):\n            file_url = url_match.groups()[-1]\n        else:\n            file_url = url\n\n[53 more lines in file. Use offset=201 to continue.]",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 2515,
+        "completion_tokens": 35,
+        "cached_tokens": 2304,
+        "cost_usd": 0.00048616,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 23,
+          "pi_total_tokens": 2550
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "b1cda6e8",
+        "pi_parent_id": "58e3f5f9",
+        "provider": "groq",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-91776f58-0b35-4d36-ab39-db962cb62055",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 6,
+      "timestamp": "2026-12-11T20:50:22.557Z",
+      "source": "agent",
+      "model_name": "groq/openai/gpt-oss-120b",
+      "message": "",
+      "reasoning_content": "Continue file after 53 lines.",
+      "tool_calls": [
+        {
+          "tool_call_id": "fc_80ba677f-57d6-4f23-9ab5-069b9bebc24c",
+          "function_name": "read",
+          "arguments": {
+            "limit": 200,
+            "offset": 200,
+            "path": "copier/_vcs.py"
+          }
+        }
+      ],
+      "observation": {
+        "results": [
+          {
+            "source_call_id": "fc_80ba677f-57d6-4f23-9ab5-069b9bebc24c",
+            "content": "file_url = url\n        if is_git_shallow_repo(file_url):\n            warn(\n                f\"The repository '{url}' is a shallow clone, this might lead to unexpected \"\n                \"failure or unusually high resource consumption.\",\n                ShallowCloneWarning,\n            )\n        else:\n            _clone = _clone[\"--filter=blob:none\"]\n    _clone()\n    # Include dirty changes if checking out a local HEAD\n    url_abspath = Path(url).absolute()\n    if ref == \"HEAD\" and url_abspath.is_dir():\n        is_dirty = False\n        with local.cwd(url):\n            is_dirty = bool(git(\"status\", \"--porcelain\").strip())\n        if is_dirty:\n            with local.cwd(location):\n                git(\"--git-dir=.git\", f\"--work-tree={url_abspath}\", \"add\", \"-A\")\n                git(\n                    \"--git-dir=.git\",\n                    f\"--work-tree={url_abspath}\",\n                    \"commit\",\n                    \"-m\",\n                    \"Copier automated commit for draft changes\",\n                    \"--no-verify\",\n                    \"--no-gpg-sign\",\n                )\n                warn(\n                    \"Dirty template changes included automatically.\",\n                    DirtyLocalWarning,\n                )\n\n    with local.cwd(location):\n        ## The `git checkout -f <ref>` command doesn't works when repo is local, dirty\n        ## and core.fsmonitor is enabled\n        ## ref: https://github.com/copier-org/copier/issues/1887\n        git(\"-c\", \"core.fsmonitor=false\", \"checkout\", \"-f\", ref)\n        git(\"submodule\", \"update\", \"--checkout\", \"--init\", \"--recursive\", \"--force\")\n\n    return location\n\n\ndef valid_version(version_: str) -> bool:\n    \"\"\"Tell if a string is a valid [PEP 440][] version specifier.\n\n    [PEP 440]: https://peps.python.org/pep-0440/\n    \"\"\"\n    try:\n        version.parse(version_)\n    except InvalidVersion:\n        return False\n    return True",
+            "extra": {
+              "tool_name": "read",
+              "is_error": false
+            }
+          }
+        ]
+      },
+      "metrics": {
+        "prompt_tokens": 4170,
+        "completion_tokens": 39,
+        "cached_tokens": 1280,
+        "cost_usd": 0.00119899,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 27,
+          "pi_total_tokens": 4209
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "240f6ab1",
+        "pi_parent_id": "640e0440",
+        "provider": "groq",
+        "api": "openai-completions",
+        "response_id": "chatcmpl-cd0b5edc-f6b0-4a81-9360-7b20f0d35b1f",
+        "response_model": null,
+        "stop_reason": "toolUse",
+        "raw_stop_reason": "tool_calls"
+      }
+    },
+    {
+      "step_id": 7,
+      "timestamp": "2026-12-11T20:50:22.909Z",
+      "source": "agent",
+      "model_name": "groq/openai/gpt-oss-120b",
+      "message": "",
+      "metrics": {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "cached_tokens": 0,
+        "extra": {
+          "cache_write_tokens": 0,
+          "reasoning_tokens": 0,
+          "pi_total_tokens": 0
+        }
+      },
+      "llm_call_count": 1,
+      "extra": {
+        "pi_event_id": "c71e6393",
+        "pi_parent_id": "6b7ead9a",
+        "provider": "groq",
+        "api": "openai-completions",
+        "response_id": null,
+        "response_model": null,
+        "stop_reason": "error",
+        "raw_stop_reason": null
+      }
+    }
+  ],
+  "final_metrics": {
+    "total_prompt_tokens": 12942,
+    "total_completion_tokens": 295,
+    "total_cached_tokens": 6400,
+    "total_cost_usd": 0.00345631,
+    "total_steps": 7,
+    "extra": {
+      "cache_write_tokens": 0,
+      "reasoning_tokens": 210,
+      "pi_total_tokens": 13237
+    }
+  }
+}
