@@ -1,0 +1,139 @@
+{
+    "schema_version": 1,
+    "id": "dc600e9b-7fd7-4217-8780-d98b31870ec0",
+    "task_name": "swe-rebench/sigma67__ytmusicapi-909_interface",
+    "trial_name": "sigma67__ytmusicapi-909_interfac__YaavUeR",
+    "trial_uri": "file:///home/takele/workspace/trial/agentic/TRP2/week1/TheRoutedHarness/runs/Best/2026-12-12__11-28-22/sigma67__ytmusicapi-909_interfac__YaavUeR",
+    "task_id": {
+        "org": "swe-rebench",
+        "name": "sigma67__ytmusicapi-909_interface",
+        "ref": "latest"
+    },
+    "source": null,
+    "task_checksum": "30375d64af3679e013b1a8aa5e2862d695bb9db11168fa223ba85e745ee5c5ae",
+    "config": {
+        "schema_version": 1,
+        "task": {
+            "path": null,
+            "git_url": null,
+            "git_commit_id": null,
+            "name": "swe-rebench/sigma67__ytmusicapi-909_interface",
+            "ref": "latest",
+            "overwrite": false,
+            "download_dir": null,
+            "source": null
+        },
+        "trial_name": "sigma67__ytmusicapi-909_interfac__YaavUeR",
+        "trials_dir": "runs/Best/2026-12-12__11-28-22",
+        "install_only": false,
+        "timeout_multiplier": 1.0,
+        "agent_timeout_multiplier": null,
+        "verifier_timeout_multiplier": null,
+        "agent_setup_timeout_multiplier": null,
+        "environment_build_timeout_multiplier": null,
+        "agent": {
+            "name": "harbor_adapter:PiRoutedAgent",
+            "import_path": null,
+            "model_name": "google/gemini-4-hydrogen",
+            "base_url": null,
+            "model_api_key_name": null,
+            "model_api_format": null,
+            "skip_model_parsing": false,
+            "n_concurrent": null,
+            "concurrency_group": null,
+            "skills": [],
+            "override_timeout_sec": null,
+            "override_setup_timeout_sec": null,
+            "max_timeout_sec": null,
+            "resume_trajectory": false,
+            "load_trajectory": null,
+            "extra_allowed_hosts": [],
+            "kwargs": {
+                "version": "1.8.0"
+            },
+            "mcp_servers": []
+        },
+        "user_agent": null,
+        "environment": {
+            "type": "docker",
+            "import_path": null,
+            "force_build": false,
+            "delete": true,
+            "stream": false,
+            "record": false,
+            "cpu_enforcement_policy": "auto",
+            "memory_enforcement_policy": "auto",
+            "override_cpus": null,
+            "override_memory_mb": null,
+            "override_storage_mb": null,
+            "override_gpus": null,
+            "override_tpu": null,
+            "mounts": null,
+            "extra_docker_compose": [],
+            "kwargs": {},
+            "extra_allowed_hosts": []
+        },
+        "verifier": {
+            "override_timeout_sec": null,
+            "max_timeout_sec": null,
+            "disable": false
+        },
+        "override_error_policy": {},
+        "artifacts": [],
+        "extra_instruction_paths": [],
+        "extra_instructions": [],
+        "job_id": "575261aa-0a82-4f20-ab8f-9ae4ada73503",
+        "source_trial": null
+    },
+    "agent_info": {
+        "name": "pi-routed",
+        "version": "1.8.0",
+        "model_info": {
+            "name": "google/gemini-4-hydrogen",
+            "provider": null
+        }
+    },
+    "agent_result": {
+        "n_input_tokens": 0,
+        "n_cache_tokens": 0,
+        "n_output_tokens": 0,
+        "cost_usd": null,
+        "model_usage": {
+            "google/gemini-4-hydrogen": {
+                "n_input_tokens": 0,
+                "n_cache_tokens": 0,
+                "n_output_tokens": 0,
+                "cost_usd": null
+            }
+        },
+        "rollout_details": null,
+        "metadata": null
+    },
+    "verifier_result": {
+        "rewards": {
+            "reward": 0.0
+        }
+    },
+    "verifier_environment_mode": "shared",
+    "exception_info": null,
+    "started_at": "2026-12-12T08:28:35.438850Z",
+    "finished_at": "2026-12-12T08:31:00.204906Z",
+    "environment_setup": {
+        "started_at": "2026-12-12T08:28:35.470612Z",
+        "finished_at": "2026-12-12T08:28:50.354625Z"
+    },
+    "agent_setup": {
+        "started_at": "2026-12-12T08:28:50.354706Z",
+        "finished_at": "2026-12-12T08:30:36.964527Z"
+    },
+    "agent_execution": {
+        "started_at": "2026-12-12T08:30:36.964966Z",
+        "finished_at": "2026-12-12T08:30:40.267407Z"
+    },
+    "verifier": {
+        "started_at": "2026-12-12T08:30:40.924230Z",
+        "finished_at": "2026-12-12T08:30:49.203056Z"
+    },
+    "step_results": null,
+    "reward_valid": true
+}

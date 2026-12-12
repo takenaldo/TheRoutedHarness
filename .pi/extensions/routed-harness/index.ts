@@ -47,7 +47,7 @@ export default function routedHarness(pi: ExtensionAPI) {
 
   // Level 1: Intra-session turn routing before each LLM call
   pi.on("turn_start", async (_event, ctx) => {
-    const cacheState = cache.getState();
+    const cacheState = cache.getSummary();
     const features = signals.snapshot(cacheState);
 
     if (!routingEnabled) {
